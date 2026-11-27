@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>POS Barbershop — Cabang & Multi-Role</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- LAYAR LOGIN -->
+  <section id="login-screen" class="login-wrapper">
+    <div class="login-card">
+      <span class="badge-gold">SISTEM KASIR BARBERSHOP</span>
+      <h1>Masuk ke POS</h1>
+      <p class="login-subtitle">Pilih cabang atau akun owner dan masukkan PIN akses.</p>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label for="login-user">Cabang / Akun</label>
+          <select id="login-user" required>
+            <option value="waiheru">Betapane Waiheru</option>
+            <option value="katekate">Betapane Kate-kate</option>
+            <option value="owner">Owner / Admin</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="login-pin">PIN Akses</label>
+          <input
+            type="password"
+            id="login-pin"
+            inputmode="numeric"
+            pattern="[0-9]{4,6}"
+            maxlength="6"
+            placeholder="Masukkan PIN (4–6 digit)"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+
+        <p id="login-error" class="error-text" hidden></p>
+
+        <button type="submit" class="btn-primary btn-full">Masuk</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- APLIKASI POS UTAMA -->
+  <main id="pos-app" hidden>
+    <div class="app-shell" id="app-shell">
+      <!-- SIDEBAR KIRI (BISA DIBUKA / DICIUTKAN SEPERTI CONTOH) -->
+      <aside class="left-sidebar" id="left-sidebar" aria-label="Navigasi Utama">
+        <div class="sidebar-header">
+          <div class="sidebar-brand-wrap">
+            <span class="sidebar-logo-mark" aria-hidden="true">POS</span>
+            <span class="sidebar-brand">BETAPANE POS</span>
+          </div>
+          <button
+            type="button"
+            id="sidebar-toggle-btn"
+            class="btn-sidebar-toggle"
+            title="Buka / Tutup Sidebar"
+            aria-label="Buka atau tutup sidebar"
+            aria-expanded="true"
+          >
+            &#9776;
+          </button>
+        </div>
+
+        <nav class="menu-list" aria-label="Menu Fitur">
+          <button type="button" class="menu-item is-active" data-view="pos" title="Halaman Kasir">
+            <span class="menu-badge">POS</span>
+            <span class="menu-label">Halaman Kasir</span>
+          </button>
+          <button type="button" class="menu-item" data-view="stock" title="Stok &amp; Listrik">
+            <span class="menu-badge">STK</span>
+            <span class="menu-label">Stok &amp; Listrik</span>
+          </button>
+          <button type="button" class="menu-item" data-view="report" title="Laporan">
+            <span class="menu-badge">LPR</span>
+            <span class="menu-label">Laporan</span>
+          </button>
+          <button type="button" class="menu-item owner-only-menu" data-view="analytics" title="Analisa &amp; Statistik">
+            <span class="menu-badge">ANL</span>
+            <span class="menu-label">Analisa &amp; Statistik</span>
+          </button>
+          <button type="button" class="menu-item" data-view="barber" title="Performa Barber">
+            <span class="menu-badge">BRB</span>
+            <span class="menu-label">Performa Barber</span>
+          </button>
+          <button type="button" class="menu-item" data-view="history" title="Riwayat Transaksi">
+            <span class="menu-badge">RWY</span>
+            <span class="menu-label">Riwayat Transaksi</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="sidebar-user-box">
+            <div class="sidebar-user-name" id="sidebar-user-label">-</div>
+            <div class="sidebar-user-role" id="sidebar-role-label">Role: -</div>
+            <div class="sidebar-period-text" id="sidebar-period-text">Hari Ini</div>
+          </div>
+
+          <button type="button" id="logout-btn" class="btn-logout btn-full" title="Keluar / Logout">
+            <span class="logout-icon" aria-hidden="true">&#8618;</span>
+            <span class="logout-label">Logout</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- KONTEN UTAMA -->
+      <div class="main-content">
+        <header class="topbar">
+          <div>
+            <span class="badge-gold" id="active-role-badge">ROLE</span>
+            <h1 id="active-branch-label">Cabang</h1>
+            <p class="branch-subtitle">Barbershop POS — Kelola layanan, stok, dan transaksi</p>
+          </div>
+
+          <div class="topbar-actions">
+            <span id="sync-status" class="sync-badge">Penyimpanan Lokal</span>
+            <button type="button" id="refresh-cloud-btn" class="btn-sync" title="Sinkronkan data dari Google Sheet">
+              Sync Cloud
+            </button>
+          </div>
+        </header>
+
+        <!-- FILTER BERSAMA (UNTUK PERFORMA BARBER & RIWAYAT TRANSAKSI) -->
+        <section class="shared-filter-bar" id="shared-filter-bar" aria-label="Filter Periode dan Cabang">
+          <div class="history-controls">
+            <div class="filter-box" id="owner-filter-wrapper" hidden>
+              <label for="history-branch-filter">Cabang:</label>
+              <select id="history-branch-filter">
+                <option value="ALL">Semua Cabang</option>
+                <option value="Betapane Waiheru">Betapane Waiheru</option>
+                <option value="Betapane Kate-kate">Betapane Kate-kate</option>
+              </select>
+            </div>
+
+            <div class="filter-box">
+              <label for="history-date-mode">Periode:</label>
+              <select id="history-date-mode">
+                <option value="TODAY">Hari Ini</option>
+                <option value="ALL">Semua Tanggal</option>
+                <option value="CUSTOM">Pilih Tanggal</option>
+              </select>
+            </div>
+
+            <div class="filter-box" id="custom-date-wrapper" hidden>
+              <label for="history-custom-date">Tanggal:</label>
+              <input type="date" id="history-custom-date" />
+            </div>
+          </div>
+
+          <div class="branch-total-bar">
+            <span id="history-period-label">Total Pendapatan (Hari Ini):</span>
+            <strong id="history-total-amount">Rp0</strong>
+          </div>
+        </section>
+
+        <!-- VIEW 1: HALAMAN KASIR (POS) -->
+        <section id="view-pos" class="pos-layout">
+          <section class="catalog">
+            <h2>Daftar Layanan &amp; Produk</h2>
+
+            <div class="catalog-tabs" role="tablist" aria-label="Kategori Kasir">
+              <button type="button" id="tab-services-btn" class="catalog-tab is-active" role="tab">
+                Layanan Cukur
+              </button>
+              <button type="button" id="tab-products-btn" class="catalog-tab" role="tab">
+                Produk Dijual
+              </button>
+            </div>
+
+            <div id="service-list" class="service-grid"></div>
+            <div id="pos-product-list" class="service-grid" hidden></div>
+          </section>
+
+          <aside class="cart">
+            <h2>Keranjang &amp; Pembayaran</h2>
+
+            <div class="form-group" id="owner-branch-wrapper" hidden>
+              <label for="pos-branch-select">Cabang Transaksi</label>
+              <select id="pos-branch-select">
+                <option value="Betapane Waiheru">Betapane Waiheru</option>
+                <option value="Betapane Kate-kate">Betapane Kate-kate</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="barber-select">Pilih Barber / Capster</label>
+              <select id="barber-select"></select>
+            </div>
+
+            <ul id="cart-items" class="cart-list"></ul>
+
+            <div class="summary-box">
+              <span>Total</span>
+              <strong id="cart-total">Rp0</strong>
+            </div>
+
+            <div class="form-group">
+              <label for="payment-method-select">Metode Pembayaran</label>
+              <select id="payment-method-select">
+                <option value="Tunai">Tunai</option>
+                <option value="QRIS">QRIS</option>
+                <option value="Transfer">Transfer</option>
+              </select>
+            </div>
+
+            <div class="form-group" id="cash-input-wrapper">
+              <label for="cash-input">Uang Diterima (Rp)</label>
+              <input type="number" id="cash-input" min="0" step="500" placeholder="Contoh: 50000" />
+            </div>
+
+            <div class="summary-box change-box">
+              <span>Kembalian</span>
+              <strong id="change-output">Rp0</strong>
+            </div>
+
+            <div class="action-buttons">
+              <button id="checkout-btn" class="btn-primary">Bayar &amp; Cetak Struk</button>
+              <button id="clear-btn" class="btn-secondary">Reset</button>
+            </div>
+          </aside>
+        </section>
+
+        <!-- VIEW 2: STOK BARANG & LISTRIK (kWh) -->
+        <section id="view-stock" class="panel-card" hidden>
+          <div class="report-header">
+            <div>
+              <h2>Stok Barang &amp; Penggunaan Listrik (kWh)</h2>
+              <p class="report-subtitle" id="stock-scope-subtitle">
+                Kelola stok silet, listrik (kWh), produk dijual, batas minimum, dan pengingat stok.
+              </p>
+            </div>
+            <div class="filter-box" id="stock-owner-branch-wrapper" hidden>
+              <label for="stock-branch-select">Cabang Stok:</label>
+              <select id="stock-branch-select">
+                <option value="Betapane Waiheru">Betapane Waiheru</option>
+                <option value="Betapane Kate-kate">Betapane Kate-kate</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- PENGINGAT RUTIN HARI SENIN UNTUK STOK SILET -->
+          <div id="monday-blade-alert" class="monday-alert-banner" hidden>
+            <div class="monday-alert-content">
+              <span class="monday-pill">PENGINGAT SENIN</span>
+              <div>
+                <strong>Cek Rutin Stok Silet Mingguan</strong>
+                <p id="monday-blade-alert-text" class="monday-alert-desc"></p>
+              </div>
+            </div>
+            <button type="button" id="confirm-monday-check-btn" class="btn-primary btn-sm">
+              Tandai Sudah Dicek
+            </button>
+          </div>
+
+          <!-- HIGHLIGHT KHUSUS: SILET & LISTRIK (kWh) -->
+          <div class="highlight-stock-banner">
+            <div class="highlight-banner-head">
+              <span class="highlight-pill">PRIORITAS UTAMA</span>
+              <h3>Highlight Stok Silet &amp; Listrik (kWh)</h3>
+            </div>
+            <div id="highlight-stock-grid" class="highlight-stock-grid"></div>
+          </div>
+
+          <!-- FORM UPDATE STOK / PEMAKAIAN -->
+          <form id="stock-update-form" class="stock-form-grid">
+            <div class="form-group">
+              <label for="stock-item-select">Pilih Item</label>
+              <select id="stock-item-select"></select>
+            </div>
+
+            <div class="form-group">
+              <label for="stock-action-select">Jenis Aksi</label>
+              <select id="stock-action-select">
+                <option value="ADD">Tambah Stok (+)</option>
+                <option value="USE">Pakai / Kurangi (-)</option>
+                <option value="SET">Set Jumlah Pas (=)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="stock-qty-input" id="stock-qty-label">Jumlah</label>
+              <input type="number" id="stock-qty-input" min="0.1" step="any" value="1" required />
+            </div>
+
+            <div class="form-group">
+              <label for="stock-note-input">Catatan</label>
+              <input type="text" id="stock-note-input" placeholder="Misal: Belanja stok / catat kWh" />
+            </div>
+
+            <div class="form-group">
+              <button type="submit" class="btn-primary btn-full">Simpan Stok</button>
+            </div>
+          </form>
+
+          <!-- DUA PANEL BANTU: TAMBAH PRODUK DIJUAL BARU & BATAS MINIMUM -->
+          <div class="stock-tools-two-col">
+            <form id="add-product-form" class="tool-box-card">
+              <h3>Tambah Produk Dijual Baru</h3>
+              <p class="tool-helper-text">
+                Produk baru akan langsung muncul di daftar stok dan tab <strong>Produk Dijual</strong> di kasir.
+              </p>
+              <div class="form-group">
+                <label for="new-product-name">Nama Produk</label>
+                <input type="text" id="new-product-name" placeholder="Contoh: Clay Matte / Beard Oil" required />
+              </div>
+              <div class="tool-row-2">
+                <div class="form-group">
+                  <label for="new-product-price">Harga Jual (Rp)</label>
+                  <input type="number" id="new-product-price" min="500" step="500" placeholder="40000" required />
+                </div>
+                <div class="form-group">
+                  <label for="new-product-unit">Satuan</label>
+                  <input type="text" id="new-product-unit" value="pcs" placeholder="pcs / botol" required />
+                </div>
+              </div>
+              <div class="tool-row-2">
+                <div class="form-group">
+                  <label for="new-product-initial-qty">Stok Awal</label>
+                  <input type="number" id="new-product-initial-qty" min="0" step="1" value="10" required />
+                </div>
+                <div class="form-group">
+                  <label for="new-product-min-alert">Batas Minimum</label>
+                  <input type="number" id="new-product-min-alert" min="0" step="1" value="3" required />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="new-product-note">Keterangan (Opsional)</label>
+                <input type="text" id="new-product-note" placeholder="Catatan produk" />
+              </div>
+              <button type="submit" class="btn-secondary btn-full">+ Tambah ke Katalog &amp; Stok</button>
+            </form>
+
+            <form id="min-threshold-form" class="tool-box-card">
+              <h3>Pengaturan Batas Stok Minimum</h3>
+              <p class="tool-helper-text" id="min-threshold-info">
+                Atur batas minimum agar item yang menipis otomatis ditandai perlu isi ulang.
+              </p>
+              <div class="form-group">
+                <label for="min-target-item">Pilih Item</label>
+                <select id="min-target-item"></select>
+              </div>
+              <div class="form-group">
+                <label for="min-value-input" id="min-value-label">Batas Stok Minimum</label>
+                <input type="number" id="min-value-input" min="0" step="any" value="3" required />
+              </div>
+              <button type="submit" class="btn-primary btn-full">Simpan Batas Minimum</button>
+            </form>
+          </div>
+
+          <p id="stock-feedback" class="pin-feedback" hidden></p>
+
+          <!-- GRAFIK PENGGUNAAN LISTRIK (kWh) KEDUA CABANG -->
+          <div class="chart-card">
+            <div class="chart-header">
+              <h3>Grafik Penggunaan Listrik (kWh) — Betapane Waiheru vs Betapane Kate-kate</h3>
+              <div class="chart-legend">
+                <span class="legend-item"><i class="dot-gold"></i> Betapane Waiheru (kWh)</span>
+                <span class="legend-item"><i class="dot-black"></i> Betapane Kate-kate (kWh)</span>
+              </div>
+            </div>
+            <div id="electricity-combined-chart" class="electricity-combined-chart"></div>
+          </div>
+
+          <!-- TABEL STOK PER CABANG (DENGAN KOLOM CABANG, STOK SEBELUM & SESUDAH) -->
+          <div class="stock-table-block">
+            <h3>Daftar Stok Barang &amp; Listrik Saat Ini</h3>
+            <div id="stock-table-wrap" class="history-table-wrap"></div>
+          </div>
+
+          <!-- RIWAYAT MUTASI STOK -->
+          <div class="stock-table-block">
+            <h3>Riwayat Perubahan Stok &amp; Catatan kWh</h3>
+            <div id="stock-logs-wrap" class="history-table-wrap"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: LAPORAN -->
+        <section id="view-report" class="panel-card" hidden>
+          <div class="report-header">
+            <div>
+              <h2>Laporan Omset &amp; Pelanggan</h2>
+              <p class="report-subtitle" id="report-scope-subtitle">
+                Pantauan pendapatan dan jumlah pelanggan sesuai hak akses.
+              </p>
+            </div>
+            <button type="button" id="reset-report-filter-btn" class="btn-secondary btn-sm">
+              Reset Filter
+            </button>
+          </div>
+
+          <div class="report-filters-grid">
+            <div class="form-group" id="report-owner-branch-wrapper" hidden>
+              <label for="report-branch-filter">Cabang</label>
+              <select id="report-branch-filter">
+                <option value="ALL">Semua Cabang</option>
+                <option value="Betapane Waiheru">Betapane Waiheru</option>
+                <option value="Betapane Kate-kate">Betapane Kate-kate</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="report-month-filter">Bulan</label>
+              <select id="report-month-filter">
+                <option value="ALL">Semua Bulan</option>
+                <option value="01">Januari</option>
+                <option value="02">Februari</option>
+                <option value="03">Maret</option>
+                <option value="04">April</option>
+                <option value="05">Mei</option>
+                <option value="06">Juni</option>
+                <option value="07">Juli</option>
+                <option value="08">Agustus</option>
+                <option value="09">September</option>
+                <option value="10">Oktober</option>
+                <option value="11">November</option>
+                <option value="12">Desember</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="report-start-date">Dari Tanggal</label>
+              <input type="date" id="report-start-date" />
+            </div>
+
+            <div class="form-group">
+              <label for="report-end-date">Sampai Tanggal</label>
+              <input type="date" id="report-end-date" />
+            </div>
+
+            <div class="form-group">
+              <label for="report-capster-filter">Capster / Barber</label>
+              <select id="report-capster-filter">
+                <option value="ALL">Semua Capster</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-label">TOTAL OMSET</span>
+              <strong class="kpi-value" id="kpi-total-revenue">Rp0</strong>
+              <span class="kpi-sub" id="kpi-revenue-note">0 transaksi tercatat</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">TOTAL PELANGGAN</span>
+              <strong class="kpi-value" id="kpi-total-customers">0 Pelanggan</strong>
+              <span class="kpi-sub" id="kpi-customers-note">Akumulasi sesuai filter</span>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <h3>Grafik Omset &amp; Pelanggan per Tanggal</h3>
+              <div class="chart-legend">
+                <span class="legend-item"><i class="dot-gold"></i> Omset (Rp)</span>
+                <span class="legend-item"><i class="dot-black"></i> Pelanggan</span>
+              </div>
+            </div>
+            <div id="report-chart-container" class="report-chart-container"></div>
+          </div>
+
+          <div class="stock-table-block">
+            <div class="chart-header">
+              <h3>Rincian Transaksi Terfilter</h3>
+              <span class="kpi-sub" id="report-history-count">0 transaksi</span>
+            </div>
+            <div id="report-history-list" class="history-table-wrap"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: ANALISA & STATISTIK (KHUSUS OWNER) -->
+        <section id="view-analytics" class="panel-card" hidden>
+          <div class="report-header">
+            <div>
+              <h2>Analisa &amp; Statistik (Owner)</h2>
+              <p class="report-subtitle">
+                Pola hari ramai, jam ramai, estimasi pemakaian silet, layanan terlaris, aktivitas login, dan PIN akses.
+              </p>
+            </div>
+            <button type="button" id="reset-analytics-filter-btn" class="btn-secondary btn-sm">
+              Reset Filter
+            </button>
+          </div>
+
+          <div class="report-filters-grid">
+            <div class="form-group">
+              <label for="analytics-branch-filter">Cabang</label>
+              <select id="analytics-branch-filter">
+                <option value="ALL">Semua Cabang</option>
+                <option value="Betapane Waiheru">Betapane Waiheru</option>
+                <option value="Betapane Kate-kate">Betapane Kate-kate</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="analytics-month-filter">Bulan</label>
+              <select id="analytics-month-filter">
+                <option value="ALL">Semua Bulan</option>
+                <option value="01">Januari</option>
+                <option value="02">Februari</option>
+                <option value="03">Maret</option>
+                <option value="04">April</option>
+                <option value="05">Mei</option>
+                <option value="06">Juni</option>
+                <option value="07">Juli</option>
+                <option value="08">Agustus</option>
+                <option value="09">September</option>
+                <option value="10">Oktober</option>
+                <option value="11">November</option>
+                <option value="12">Desember</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="analytics-start-date">Dari Tanggal</label>
+              <input type="date" id="analytics-start-date" />
+            </div>
+
+            <div class="form-group">
+              <label for="analytics-end-date">Sampai Tanggal</label>
+              <input type="date" id="analytics-end-date" />
+            </div>
+
+            <div class="form-group">
+              <label for="analytics-capster-filter">Capster / Barber</label>
+              <select id="analytics-capster-filter">
+                <option value="ALL">Semua Capster</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="kpi-grid kpi-grid-3">
+            <div class="kpi-card">
+              <span class="kpi-label">OMSET ANALISA</span>
+              <strong class="kpi-value" id="analytics-kpi-revenue">Rp0</strong>
+              <span class="kpi-sub" id="analytics-kpi-revenue-sub">0 transaksi</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">JUMLAH PELANGGAN</span>
+              <strong class="kpi-value" id="analytics-kpi-customers">0 Pelanggan</strong>
+              <span class="kpi-sub" id="analytics-kpi-customers-sub">Akumulasi sesuai filter</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">ESTIMASI PEMAKAIAN SILET</span>
+              <strong class="kpi-value" id="analytics-kpi-blades">0 Silet</strong>
+              <span class="kpi-sub" id="analytics-kpi-blades-sub">Aturan: 1 silet = 2 pelanggan</span>
+            </div>
+          </div>
+
+          <div class="analytics-two-col">
+            <div class="chart-card">
+              <h3>Pola Hari Ramai</h3>
+              <div id="pattern-day-list" class="pattern-list"></div>
+            </div>
+
+            <div class="chart-card">
+              <h3>Pola Jam Ramai</h3>
+              <div id="pattern-time-list" class="pattern-list"></div>
+            </div>
+          </div>
+
+          <div class="analytics-two-col">
+            <div class="chart-card">
+              <h3>Layanan Terlaris</h3>
+              <div id="top-services-list" class="pattern-list"></div>
+            </div>
+
+            <div class="chart-card">
+              <h3>Riwayat Login Akun</h3>
+              <div id="login-pattern-list" class="login-pattern-list"></div>
+            </div>
+          </div>
+
+          <!-- KELOLA PIN AKSES (KHUSUS OWNER) -->
+          <div class="chart-card owner-only-menu" id="owner-pin-card">
+            <h3>Kelola PIN Akses (Khusus Owner)</h3>
+            <p class="tool-helper-text">
+              Ubah PIN login untuk cabang atau akun owner. Perubahan disimpan di perangkat ini dan disinkronkan ke Google Sheet.
+            </p>
+            <form id="change-pin-form" class="stock-form-grid">
+              <div class="form-group">
+                <label for="pin-target-account">Pilih Akun</label>
+                <select id="pin-target-account" required>
+                  <option value="waiheru">Betapane Waiheru</option>
+                  <option value="katekate">Betapane Kate-kate</option>
+                  <option value="owner">Owner / Admin</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="pin-owner-current">PIN Owner Saat Ini</label>
+                <input
+                  type="password"
+                  id="pin-owner-current"
+                  inputmode="numeric"
+                  pattern="[0-9]{4,6}"
+                  maxlength="6"
+                  placeholder="PIN owner aktif"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="pin-new-value">PIN Baru (4–6 digit)</label>
+                <input
+                  type="password"
+                  id="pin-new-value"
+                  inputmode="numeric"
+                  pattern="[0-9]{4,6}"
+                  maxlength="6"
+                  placeholder="Contoh: 4321"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="pin-confirm-value">Konfirmasi PIN Baru</label>
+                <input
+                  type="password"
+                  id="pin-confirm-value"
+                  inputmode="numeric"
+                  pattern="[0-9]{4,6}"
+                  maxlength="6"
+                  placeholder="Ulangi PIN baru"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <button type="submit" class="btn-primary btn-full">Simpan PIN</button>
+              </div>
+            </form>
+            <p id="pin-manage-feedback" class="pin-feedback" hidden></p>
+          </div>
+        </section>
+
+        <!-- VIEW 5: PERFORMA BARBER -->
+        <section id="view-barber" class="panel-card" hidden>
+          <h2 id="barber-summary-title">Ringkasan per Barber — Hari Ini</h2>
+          <div id="barber-summary-grid" class="barber-summary-grid"></div>
+        </section>
+
+        <!-- VIEW 6: RIWAYAT TRANSAKSI -->
+        <section id="view-history" class="panel-card" hidden>
+          <h2 id="history-title">Riwayat Transaksi</h2>
+          <div id="history-list" class="history-table-wrap"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- AREA CETAK STRUK -->
+  <section id="receipt-print-area" class="receipt-sheet" aria-hidden="true"></section>
+
+  <script src="app.js"></script>
+</body>
+</html>
